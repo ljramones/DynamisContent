@@ -9,7 +9,8 @@ public record ManifestEntry(
         AssetId id,
         String typeId,
         String uri,
-        List<AssetId> dependencies
+        List<AssetId> dependencies,
+        ContentDigest digest
 ) {
     public ManifestEntry {
         Objects.requireNonNull(id, "id");
@@ -20,6 +21,10 @@ public record ManifestEntry(
         Objects.requireNonNull(uri, "uri");
         if (uri.isBlank()) {
             throw new IllegalArgumentException("uri must not be blank");
+        }
+        // A virtual URI identifies loader-generated content with no cooked file.
+        if (uri.startsWith("virtual:") != (digest == null)) {
+            throw new IllegalArgumentException("Cooked assets require a digest and virtual assets omit it: " + id);
         }
         dependencies = dependencies == null ? List.of() : List.copyOf(dependencies);
     }

@@ -34,7 +34,10 @@ class CookedDigestTest {
         Files.write(file, original);
         var runtime = ContentRuntime.builder().baseDir(dir).manifest(manifest).loader(new AssetLoader<String>() {
             public AssetType<String> type() { return TYPE; }
-            public String load(AssetId id, ManifestEntry entry, AssetResolver resolver) { return "loaded"; }
+            public String load(AssetId id, ManifestEntry entry, AssetResolver resolver, byte[] cookedBytes) {
+                assertArrayEquals(original, cookedBytes);
+                return "loaded";
+            }
         }).build();
         assertEquals("loaded", runtime.assets().get(ID, TYPE));
         Files.write(file, changed);

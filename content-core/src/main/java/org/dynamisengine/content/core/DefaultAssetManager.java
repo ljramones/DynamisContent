@@ -9,7 +9,12 @@ import org.dynamisengine.content.api.loader.AssetLoader;
 import org.dynamisengine.content.api.loader.AssetResolver;
 import org.dynamisengine.content.api.manifest.AssetManifest;
 import org.dynamisengine.content.api.manifest.ManifestEntry;
+import org.dynamisengine.content.api.manifest.ContentDigest;
 
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -20,6 +25,7 @@ public final class DefaultAssetManager implements AssetManager, AssetResolver {
 
     private final AssetManifest manifest;
     private final AssetCache cache;
+    private final Path baseDir;
     private final Map<String, AssetLoader<?>> loaders = new ConcurrentHashMap<>();
 
     // Telemetry counters (debug-agnostic, public state only)
@@ -28,7 +34,8 @@ public final class DefaultAssetManager implements AssetManager, AssetResolver {
     private volatile long lastLoadNanos;
     private volatile String lastLoadedAssetId = "";
 
-    public DefaultAssetManager(AssetManifest manifest, AssetCache cache) {
+    public DefaultAssetManager(AssetManifest manifest, AssetCache cache, Path baseDir) {
+        this.baseDir = Objects.requireNonNull(baseDir, "baseDir");
         this.manifest = Objects.requireNonNull(manifest, "manifest");
         this.cache = Objects.requireNonNull(cache, "cache");
     }
@@ -49,11 +56,6 @@ public final class DefaultAssetManager implements AssetManager, AssetResolver {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(type, "type");
 
-        Optional<T> cached = cache.get(id, type);
-        if (cached.isPresent()) {
-            return cached;
-        }
-
         ManifestEntry entry = manifest.find(id).orElseThrow(() ->
                 new DynamisException("No manifest entry for asset: " + id));
 
@@ -73,7 +75,29 @@ public final class DefaultAssetManager implements AssetManager, AssetResolver {
         long loadStart = System.nanoTime();
         T asset;
         try {
-            asset = loader.load(id, entry, this);
+            Optional<T> cached = cache.get(id, type, entry.digest());
+            byte[] bytes = null;
+            if (entry.digest() != null) {
+                Path file = entry.uri().startsWith("file:") ? Path.of(URI.create(entry.uri())) : baseDir.resolve(entry.uri());
+                ContentDigest actual;
+                if (cached.isPresent()) {
+                    actual = ContentDigest.sha256(file);
+                } else {
+                    bytes = Files.readAllBytes(file);
+                    actual = ContentDigest.sha256(bytes);
+                }
+                if (!actual.equals(entry.digest())) {
+                    throw new DynamisException("Digest mismatch for " + id + ": expected " + entry.digest().hex()
+                            + ", actual " + actual.hex());
+                }
+            }
+            if (cached.isPresent()) {
+                return cached;
+            }
+            asset = loader.load(id, entry, this, bytes);
+        } catch (IOException e) {
+            failedLoads.incrementAndGet();
+            throw new DynamisException("Failed to read " + id + " from " + entry.uri(), e);
         } catch (RuntimeException e) {
             failedLoads.incrementAndGet();
             throw e;
@@ -86,7 +110,7 @@ public final class DefaultAssetManager implements AssetManager, AssetResolver {
         lastLoadedAssetId = id.value();
         totalLoads.incrementAndGet();
 
-        cache.put(id, type, asset);
+        cache.put(id, type, entry.digest(), asset);
         return Optional.of(asset);
     }
 

@@ -16,10 +16,16 @@ And the watch items are the correct ones:
 
 the Content ↔ AssetPipeline seam is the highest-risk overlap boundary
 
-.dmesh runtime parsing is fine as consumption logic, but must not grow into build-time shaping ownership
+The default mesh loader decodes MGI through MeshForge and returns an owned PackedMesh. AssetPipeline owns cooking.
 
 the Session ↔ Content seam is clean today, but only if Session persists AssetId references, not runtime objects/handles 
 
 dynamiscontent-architecture-rev…
 
 So again, “ratified with constraints” is the right judgment.
+
+## Manifest identity
+
+Every cooked entry has a `digest` string containing the 64 hexadecimal digits of the full file SHA-256. This applies to meshes, materials and custom cooked types. Relative URIs resolve against the runtime base directory. A virtual asset has a `virtual:` URI and no file or digest.
+
+Content verifies the file before each load, including cache hits. Cache entries are keyed by asset ID, type and manifest digest. A loader receives the exact bytes verified on a miss. A digest mismatch names the asset and prints the expected and actual values.

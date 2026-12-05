@@ -7,7 +7,7 @@ import org.dynamisengine.content.api.loader.AssetLoader;
 import org.dynamisengine.content.api.manifest.AssetManifest;
 import org.dynamisengine.content.core.DefaultAssetManager;
 import org.dynamisengine.content.core.cache.DefaultAssetCache;
-import org.dynamisengine.content.core.loader.DmeshBlobLoader;
+import org.dynamisengine.content.core.loader.MgiMeshLoader;
 import org.dynamisengine.content.core.manifest.JsonAssetManifestReader;
 
 import java.nio.file.Path;
@@ -32,7 +32,7 @@ public final class ContentRuntime {
     private ContentRuntime(Builder b) {
         this.manifest = b.manifest;
         this.cache = b.cache != null ? b.cache : new DefaultAssetCache();
-        this.assetManager = new DefaultAssetManager(manifest, cache);
+        this.assetManager = new DefaultAssetManager(manifest, cache, b.baseDir);
         for (AssetLoader<?> loader : b.loaders) {
             assetManager.registerLoader(loader);
         }
@@ -57,7 +57,7 @@ public final class ContentRuntime {
     public static final class Builder {
         private AssetManifest manifest;
         private AssetCache cache;
-        private Path baseDir;
+        private Path baseDir = Path.of(".");
         private final List<AssetLoader<?>> loaders = new ArrayList<>();
 
         public Builder manifest(AssetManifest manifest) {
@@ -76,13 +76,13 @@ public final class ContentRuntime {
         }
 
         public Builder registerDefaultLoaders(Path baseDir) {
-            this.loaders.add(new DmeshBlobLoader(Objects.requireNonNull(baseDir, "baseDir")));
+            this.baseDir = Objects.requireNonNull(baseDir, "baseDir");
+            this.loaders.add(new MgiMeshLoader());
             return this;
         }
 
         public Builder registerDefaultLoaders() {
-            Path resolvedBaseDir = baseDir != null ? baseDir : Path.of(".");
-            return registerDefaultLoaders(resolvedBaseDir);
+            return registerDefaultLoaders(baseDir);
         }
 
         public Builder cache(AssetCache cache) {

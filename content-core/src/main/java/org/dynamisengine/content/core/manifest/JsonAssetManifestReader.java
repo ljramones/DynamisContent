@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.dynamisengine.core.exception.DynamisException;
 import org.dynamisengine.content.api.id.AssetId;
 import org.dynamisengine.content.api.manifest.AssetManifest;
+import org.dynamisengine.content.api.manifest.ContentDigest;
 import org.dynamisengine.content.api.manifest.ManifestEntry;
 
 import java.io.IOException;
@@ -60,7 +61,13 @@ public final class JsonAssetManifestReader {
             }
 
             AssetId id = AssetId.of(idText);
-            entries.put(id, new ManifestEntry(id, typeId, uri, dependencies));
+            try {
+                ContentDigest digest = node.has("digest")
+                        ? new ContentDigest(requiredText(node, "digest", jsonFile)) : null;
+                entries.put(id, new ManifestEntry(id, typeId, uri, dependencies, digest));
+            } catch (IllegalArgumentException e) {
+                throw new DynamisException("Invalid digest for " + id + " in " + jsonFile, e);
+            }
         }
 
         return new AssetManifest(entries);

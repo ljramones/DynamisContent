@@ -24,10 +24,10 @@ class DefaultAssetManagerTest {
         AtomicInteger loadCounter = new AtomicInteger();
 
         AssetManifest manifest = new AssetManifestBuilder()
-                .add(AssetId.of("a"), TEXT.id(), "value-a")
+                .addVirtual(AssetId.of("a"), TEXT.id(), "value-a")
                 .build();
 
-        DefaultAssetManager manager = new DefaultAssetManager(manifest, new DefaultAssetCache());
+        DefaultAssetManager manager = new DefaultAssetManager(manifest, new DefaultAssetCache(), java.nio.file.Path.of("."));
         manager.registerLoader(new AssetLoader<String>() {
             @Override
             public AssetType<String> type() {
@@ -36,9 +36,9 @@ class DefaultAssetManagerTest {
 
             @Override
             public String load(AssetId id, org.dynamisengine.content.api.manifest.ManifestEntry entry,
-                               org.dynamisengine.content.api.loader.AssetResolver resolver) {
+                               org.dynamisengine.content.api.loader.AssetResolver resolver, byte[] cookedBytes) {
                 loadCounter.incrementAndGet();
-                return entry.uri();
+                return entry.uri().substring("virtual:".length());
             }
         });
 
@@ -53,11 +53,11 @@ class DefaultAssetManagerTest {
         AssetId assetB = AssetId.of("b");
 
         AssetManifest manifest = new AssetManifestBuilder()
-                .add(assetB, TEXT.id(), "uri-b")
-                .add(assetA, TEXT.id(), "uri-a", List.of(assetB))
+                .addVirtual(assetB, TEXT.id(), "uri-b")
+                .addVirtual(assetA, TEXT.id(), "uri-a", List.of(assetB))
                 .build();
 
-        DefaultAssetManager manager = new DefaultAssetManager(manifest, new DefaultAssetCache());
+        DefaultAssetManager manager = new DefaultAssetManager(manifest, new DefaultAssetCache(), java.nio.file.Path.of("."));
         manager.registerLoader(new AssetLoader<String>() {
             @Override
             public AssetType<String> type() {
@@ -66,12 +66,12 @@ class DefaultAssetManagerTest {
 
             @Override
             public String load(AssetId id, org.dynamisengine.content.api.manifest.ManifestEntry entry,
-                               org.dynamisengine.content.api.loader.AssetResolver resolver) {
+                               org.dynamisengine.content.api.loader.AssetResolver resolver, byte[] cookedBytes) {
                 if (id.equals(assetA)) {
                     String b = resolver.resolve(assetB, TEXT);
                     return "A+" + b;
                 }
-                return entry.uri();
+                return entry.uri().substring("virtual:".length());
             }
         });
 
@@ -81,10 +81,10 @@ class DefaultAssetManagerTest {
     @Test
     void missingLoaderThrows() {
         AssetManifest manifest = new AssetManifestBuilder()
-                .add(AssetId.of("x"), "missing.type", "uri-x")
+                .addVirtual(AssetId.of("x"), "missing.type", "uri-x")
                 .build();
 
-        DefaultAssetManager manager = new DefaultAssetManager(manifest, new DefaultAssetCache());
+        DefaultAssetManager manager = new DefaultAssetManager(manifest, new DefaultAssetCache(), java.nio.file.Path.of("."));
 
         DynamisException ex = assertThrows(DynamisException.class,
                 () -> manager.get(AssetId.of("x"), AssetType.of("missing.type", String.class)));
@@ -95,7 +95,7 @@ class DefaultAssetManagerTest {
     @Test
     void missingManifestEntryThrows() {
         AssetManifest manifest = new AssetManifestBuilder().build();
-        DefaultAssetManager manager = new DefaultAssetManager(manifest, new DefaultAssetCache());
+        DefaultAssetManager manager = new DefaultAssetManager(manifest, new DefaultAssetCache(), java.nio.file.Path.of("."));
 
         DynamisException ex = assertThrows(DynamisException.class,
                 () -> manager.get(AssetId.of("missing"), TEXT));
