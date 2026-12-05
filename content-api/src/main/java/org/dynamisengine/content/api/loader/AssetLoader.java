@@ -8,5 +8,6 @@ public interface AssetLoader<T> {
 
     AssetType<T> type();
 
-    T load(AssetId id, ManifestEntry entry, AssetResolver resolver);
+    /** Cooked bytes have been verified against the manifest. Virtual assets receive null. */
+    T load(AssetId id, ManifestEntry entry, AssetResolver resolver, byte[] cookedBytes);
 }

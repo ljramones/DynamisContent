@@ -19,12 +19,12 @@ public final class AssetManifestBuilder {
         return this;
     }
 
-    public AssetManifestBuilder add(AssetId id, String typeId, String uri) {
-        return add(new ManifestEntry(id, typeId, uri, List.of()));
+    public AssetManifestBuilder addVirtual(AssetId id, String typeId, String name) {
+        return addVirtual(id, typeId, name, List.of());
     }
 
-    public AssetManifestBuilder add(AssetId id, String typeId, String uri, List<AssetId> deps) {
-        return add(new ManifestEntry(id, typeId, uri, deps));
+    public AssetManifestBuilder addVirtual(AssetId id, String typeId, String name, List<AssetId> deps) {
+        return add(new ManifestEntry(id, typeId, "virtual:" + name, deps, null));
     }
 
     public AssetManifest build() {

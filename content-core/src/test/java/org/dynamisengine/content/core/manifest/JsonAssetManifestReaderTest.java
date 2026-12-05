@@ -25,13 +25,15 @@ class JsonAssetManifestReaderTest {
                   "entries": [
                     {
                       "id": "mesh/props/crate",
-                      "typeId": "mesh.packed.dmesh.v0",
-                      "uri": "cooked/mesh/props/crate.dmesh",
+                      "typeId": "mesh.mgi.v2",
+                      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "uri": "cooked/mesh/props/crate.mgi",
                       "dependencies": ["material/props/crate"]
                     },
                     {
                       "id": "material/props/crate",
                       "typeId": "material.pbr.v0",
+                      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                       "uri": "cooked/material/props/crate.mat",
                       "dependencies": []
                     }
@@ -42,11 +44,21 @@ class JsonAssetManifestReaderTest {
         AssetManifest manifest = new JsonAssetManifestReader().read(file);
 
         ManifestEntry meshEntry = manifest.find(AssetId.of("mesh/props/crate")).orElseThrow();
-        assertEquals("mesh.packed.dmesh.v0", meshEntry.typeId());
-        assertEquals("cooked/mesh/props/crate.dmesh", meshEntry.uri());
+        assertEquals("mesh.mgi.v2", meshEntry.typeId());
+        assertEquals("cooked/mesh/props/crate.mgi", meshEntry.uri());
         assertEquals(List.of(AssetId.of("material/props/crate")), meshEntry.dependencies());
 
         assertTrue(manifest.find(AssetId.of("material/props/crate")).isPresent());
+    }
+
+    @Test
+    void everyCookedTypeRequiresAFullDigest(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        Path file = dir.resolve("manifest.json");
+        Files.writeString(file, """
+                {"version":1,"entries":[{"id":"material/oak","typeId":"material.pbr","uri":"oak.mat"}]}
+                """);
+        var error = assertThrows(DynamisException.class, () -> new JsonAssetManifestReader().read(file));
+        assertTrue(error.getMessage().contains("material/oak"));
     }
 
     @Test
@@ -68,7 +80,7 @@ class JsonAssetManifestReaderTest {
                   "entries": [
                     {
                       "id": "mesh/props/crate",
-                      "typeId": "mesh.packed.dmesh.v0",
+                      "typeId": "mesh.mgi.v2",
                       "dependencies": []
                     }
                   ]

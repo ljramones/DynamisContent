@@ -21,7 +21,7 @@ final class ContentRuntimeSmokeTest {
         AssetId id = AssetId.of("demo/hello.txt");
 
         var manifest = new AssetManifestBuilder()
-                .add(id, TEXT.id(), "Hello, Content!")
+                .addVirtual(id, TEXT.id(), "Hello, Content!")
                 .build();
 
         AtomicInteger loads = new AtomicInteger(0);
@@ -33,9 +33,9 @@ final class ContentRuntimeSmokeTest {
             }
 
             @Override
-            public String load(AssetId assetId, ManifestEntry entry, AssetResolver resolver) {
+            public String load(AssetId assetId, ManifestEntry entry, AssetResolver resolver, byte[] cookedBytes) {
                 loads.incrementAndGet();
-                return entry.uri();
+                return entry.uri().substring("virtual:".length());
             }
         };
 
