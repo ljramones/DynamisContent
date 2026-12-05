@@ -32,6 +32,8 @@ class ContentRuntimeMgiTest {
         assertEquals(packed.indexBytes(), mesh.indexBytes());
         assertEquals(packed.submeshes(), mesh.submeshes());
         assertNotNull(mesh.meshletsOrNull());
+        assertSame(mesh, runtime.assets().get(ID, MgiMeshLoader.TYPE));
+        runtime.assets().invalidate(ID);
         assertThrows(DynamisException.class, () -> runtime.assets().get(ID, MgiMeshLoader.TYPE));
     }
 

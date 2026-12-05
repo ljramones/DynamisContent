@@ -21,7 +21,7 @@ class CookedDigestTest {
     private static final AssetType<String> TYPE = AssetType.of("material.test", String.class);
 
     @Test
-    void checksCompleteFileEvenOnCacheHits(@TempDir Path dir) throws Exception {
+    void verifiesChangedCookedFileAfterInvalidation(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("material.bin");
         byte[] original = {1, 2, 3};
         byte[] changed = {1, 2, 4};
@@ -39,14 +39,15 @@ class CookedDigestTest {
                 return "loaded";
             }
         }).build();
-        assertEquals("loaded", runtime.assets().get(ID, TYPE));
+        String asset = runtime.assets().get(ID, TYPE);
+        assertEquals("loaded", asset);
         Files.write(file, changed);
-        for (boolean cached : new boolean[] {true, false}) {
-            if (!cached) runtime.assets().invalidate(ID);
-            var error = assertThrows(DynamisException.class, () -> runtime.assets().get(ID, TYPE));
-            for (String detail : new String[] {ID.value(), expected, sha(changed)}) {
-                assertTrue(error.getMessage().contains(detail), error::getMessage);
-            }
+        assertSame(asset, runtime.assets().get(ID, TYPE));
+
+        runtime.assets().invalidate(ID);
+        var error = assertThrows(DynamisException.class, () -> runtime.assets().get(ID, TYPE));
+        for (String detail : new String[] {ID.value(), expected, sha(changed)}) {
+            assertTrue(error.getMessage().contains(detail), error::getMessage);
         }
     }
 

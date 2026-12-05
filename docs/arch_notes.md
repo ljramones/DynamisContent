@@ -28,4 +28,4 @@ So again, “ratified with constraints” is the right judgment.
 
 Every cooked entry has a `digest` string containing the 64 hexadecimal digits of the full file SHA-256. This applies to meshes, materials and custom cooked types. Relative URIs resolve against the runtime base directory. A virtual asset has a `virtual:` URI and no file or digest.
 
-Content verifies the file before each load, including cache hits. Cache entries are keyed by asset ID, type and manifest digest. A loader receives the exact bytes verified on a miss. A digest mismatch names the asset and prints the expected and actual values.
+Content verifies the cooked bytes whenever it reads from disk. A cache hit returns the previously verified asset without opening the file. Cache entries are keyed by asset ID, type and manifest digest. A loader receives the exact bytes verified on a miss. A digest mismatch names the asset and prints the expected and actual values.

@@ -76,23 +76,18 @@ public final class DefaultAssetManager implements AssetManager, AssetResolver {
         T asset;
         try {
             Optional<T> cached = cache.get(id, type, entry.digest());
+            if (cached.isPresent()) {
+                return cached;
+            }
             byte[] bytes = null;
             if (entry.digest() != null) {
                 Path file = entry.uri().startsWith("file:") ? Path.of(URI.create(entry.uri())) : baseDir.resolve(entry.uri());
-                ContentDigest actual;
-                if (cached.isPresent()) {
-                    actual = ContentDigest.sha256(file);
-                } else {
-                    bytes = Files.readAllBytes(file);
-                    actual = ContentDigest.sha256(bytes);
-                }
+                bytes = Files.readAllBytes(file);
+                ContentDigest actual = ContentDigest.sha256(bytes);
                 if (!actual.equals(entry.digest())) {
                     throw new DynamisException("Digest mismatch for " + id + ": expected " + entry.digest().hex()
                             + ", actual " + actual.hex());
                 }
-            }
-            if (cached.isPresent()) {
-                return cached;
             }
             asset = loader.load(id, entry, this, bytes);
         } catch (IOException e) {
